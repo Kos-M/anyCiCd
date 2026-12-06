@@ -35,7 +35,7 @@ router.post('/push', requireEvent('push'), (req: Request, res: Response, next: N
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(pushExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(pushExec, req.body, 'repo_push', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -55,7 +55,7 @@ router.post('/create', requireEvent('create', 'repository'), (req: Request, res:
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(createExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(createExec, req.body, 'repo_create', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -75,7 +75,7 @@ router.post('/delete', requireEvent('delete', 'repository'), (req: Request, res:
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(deleteExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(deleteExec, req.body, 'repo_delete', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -94,7 +94,7 @@ router.post('/branch/create', requireEvent('create'), (req: Request, res: Respon
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(branhCreateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(branhCreateExec, req.body, 'repo_branch_create', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -113,7 +113,7 @@ router.post('/branch/delete', requireEvent('delete'), (req: Request, res: Respon
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(branhDeleteExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(branhDeleteExec, req.body, 'repo_branch_delete', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -132,7 +132,7 @@ router.post('/tag/create', requireEvent('create'), (req: Request, res: Response,
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(tagCreateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(tagCreateExec, req.body, 'repo_tag_create', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -151,7 +151,7 @@ router.post('/tag/delete', requireEvent('delete'), (req: Request, res: Response,
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(tagDeleteExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(tagDeleteExec, req.body, 'repo_tag_delete', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -170,7 +170,7 @@ router.post('/fork', requireEvent('fork'), (req: Request, res: Response, next: N
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(forkExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(forkExec, req.body, 'repo_fork', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -189,7 +189,7 @@ router.post('/release/publish', requireEvent('release'), (req: Request, res: Res
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(releasePublishExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(releasePublishExec, req.body, 'repo_release_publish', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -208,7 +208,7 @@ router.post('/release/update', requireEvent('release'), (req: Request, res: Resp
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(releaseUpdateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(releaseUpdateExec, req.body, 'repo_release_update', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -227,7 +227,7 @@ router.post('/release/delete', requireEvent('release'), (req: Request, res: Resp
       reason: 'Not defined executable script for this event',
     });
   }
-  const execReturnCode: number = runHook(releaseDeleteExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(releaseDeleteExec, req.body, 'repo_release_delete', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',

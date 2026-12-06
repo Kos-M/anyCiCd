@@ -31,9 +31,9 @@ function makeHook(name: string, body: string): string {
 
 process.env.SECRET = SECRET;
 if (!isWindows) {
-  process.env.repo_push = makeHook('record.sh', `printf '%s' "$1" > "${received}"; printf x >> "${runs}"`);
+  process.env.repo_push = makeHook('record.sh', `cat "$ANYCICD_PAYLOAD_FILE" > "${received}"; printf x >> "${runs}"`);
   process.env.repo_create = makeHook('fail.sh', 'exit 3');
-  process.env.issues_open = makeHook('issue.sh', `printf '%s' "$1" > "${received}"`);
+  process.env.issues_open = makeHook('issue.sh', `cat "$ANYCICD_PAYLOAD_FILE" > "${received}"`);
 }
 delete process.env.repo_delete;
 

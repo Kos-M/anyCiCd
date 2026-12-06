@@ -30,7 +30,7 @@ router.post('/open', requireEvent('issues'), (req: Request, res: Response, next:
     });
   }
   if (req.body.action !== 'opened') return res.end();
-  const execReturnCode: number = runHook(openExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(openExec, req.body, 'issues_open', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -50,7 +50,7 @@ router.post('/close', requireEvent('issues'), (req: Request, res: Response, next
     });
   }
   if (req.body.action !== 'closed') return res.end();
-  const execReturnCode: number = runHook(closeExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(closeExec, req.body, 'issues_close', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -70,7 +70,7 @@ router.post('/reopen', requireEvent('issues'), (req: Request, res: Response, nex
     });
   }
   if (req.body.action !== 'reopened') return res.end();
-  const execReturnCode: number = runHook(reopenExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(reopenExec, req.body, 'issues_reopen', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -90,7 +90,7 @@ router.post('/update', requireEvent('issues'), (req: Request, res: Response, nex
     });
   }
   if (req.body.action !== 'edited') return res.end();
-  const execReturnCode: number = runHook(updateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(updateExec, req.body, 'issues_update', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -110,7 +110,7 @@ router.post('/label/clear', requireEvent('issues'), (req: Request, res: Response
     });
   }
   if (req.body.action !== 'label_cleared') return res.end();
-  const execReturnCode: number = runHook(labelClearExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(labelClearExec, req.body, 'issues_label_clear', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -130,7 +130,7 @@ router.post('/label/update', requireEvent('issues'), (req: Request, res: Respons
     });
   }
   if (req.body.action !== 'label_updated') return res.end();
-  const execReturnCode: number = runHook(labelUpdateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(labelUpdateExec, req.body, 'issues_label_update', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -150,7 +150,7 @@ router.post('/comment/create', requireEvent('issue_comment'), (req: Request, res
     });
   }
   if (req.body.action !== 'created') return res.end();
-  const execReturnCode: number = runHook(commentCreateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(commentCreateExec, req.body, 'issues_comment_create', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -170,7 +170,7 @@ router.post('/comment/update', requireEvent('issue_comment'), (req: Request, res
     });
   }
   if (req.body.action !== 'edited') return res.end();
-  const execReturnCode: number = runHook(commentUpdateExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(commentUpdateExec, req.body, 'issues_comment_update', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -190,7 +190,7 @@ router.post('/comment/delete', requireEvent('issue_comment'), (req: Request, res
     });
   }
   if (req.body.action !== 'deleted') return res.end();
-  const execReturnCode: number = runHook(commentDeleteExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(commentDeleteExec, req.body, 'issues_comment_delete', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -210,7 +210,7 @@ router.post('/assign', requireEvent('issues'), (req: Request, res: Response, nex
     });
   }
   if (req.body.action !== 'assigned') return res.end();
-  const execReturnCode: number = runHook(assignExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(assignExec, req.body, 'issues_assign', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -230,7 +230,7 @@ router.post('/unassign', requireEvent('issues'), (req: Request, res: Response, n
     });
   }
   if (req.body.action !== 'unassigned') return res.end();
-  const execReturnCode: number = runHook(unassignExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(unassignExec, req.body, 'issues_unassign', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -250,7 +250,7 @@ router.post('/milestone', requireEvent('issues'), (req: Request, res: Response, 
     });
   }
   if (req.body.action !== 'milestoned') return res.end();
-  const execReturnCode: number = runHook(milestoneExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(milestoneExec, req.body, 'issues_milestone', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
@@ -270,7 +270,7 @@ router.post('/demilestone', requireEvent('issues'), (req: Request, res: Response
     });
   }
   if (req.body.action !== 'demilestoned') return res.end();
-  const execReturnCode: number = runHook(demilestoneExec, req.body, req.exactPayload);
+  const execReturnCode: number = runHook(demilestoneExec, req.body, 'issues_demilestone', req.exactPayload);
   if (execReturnCode !== 0) {
     return res.status(500).json({
       status: 'Failed',
