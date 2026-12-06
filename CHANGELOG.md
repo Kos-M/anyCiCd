@@ -10,6 +10,19 @@
 - **New:** Windows hooks can be `.bat`, `.cmd` and `.ps1` as well as `.exe` and `.com`. They are started by file type from a fixed list, never through a shell string. Other types are refused. Batch hooks must not expand the payload with `%...%`. See the README.
 - If the payload file cannot be written (for example, the disk is full or the temp folder is not writable), the hook is not run. The error is logged and the route returns its usual JSON failure response. If the file cannot be removed after the hook ends, a warning is logged and the hook's exit code is kept.
 
+### Changed: event header must match the route
+
+- A request whose `X-GitHub-Event` or `X-Gitea-Event` header does not match the route it was sent to now gets `400` and the hook does not run. For example a `delete` event sent to `/api/repo/push`. **If you pointed a "send me everything" webhook at one route such as `/api/repo/push`, the other events will start showing as failed deliveries.** Select only the matching event in the webhook settings, or add one webhook per route.
+- This only catches a webhook pointed at the wrong URL. The event header is not covered by the signature, so it is not replay protection.
+- A `ping` event returns `200` and does not run the hook, so a newly created GitHub webhook shows as delivered.
+- `/api/repo/create` still runs for a `repository` event whose `action` is `created`, and `/api/repo/delete` for `deleted`. GitHub and Gitea use that event when the repository itself is created or deleted. Branch and tag creates and deletes stay on the `create` and `delete` events. Other actions, such as `renamed`, do not run these hooks.
+- A request without an event header still runs the route as before. GitLab requests are not checked by event name.
+
+### Fixed
+
+- Form-encoded webhooks (`application/x-www-form-urlencoded`, `payload=<json>`) now reach the hook as JSON instead of raw bytes. GitHub signs the form body and Gitea signs the JSON payload inside it. Both are accepted. A Gitea form payload reaches the hook exactly as it was signed, in `ANYCICD_PAYLOAD_FILE` (and `$1` on POSIX).
+- A signed Gitea webhook ran its hook twice, because Gitea sends the signature in two headers. It now runs once.
+
 ## 2.1.0
 
 ### Security

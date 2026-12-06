@@ -438,16 +438,17 @@ test('runHook keeps the hook exit code and warns when the temp folder cannot be 
 
 // ---- route wiring ----
 
-test('every route passes the key of its own hook as the event name', () => {
+test('every route passes the key of its own hook as the event name, and the signed payload', () => {
   const root = path.resolve(__dirname, '..', '..');
   for (const file of ['issue.ts', 'repository.ts']) {
     const source = fs.readFileSync(path.join(root, 'routes', file), 'utf8');
     const keys = new Map<string, string>();
     for (const m of source.matchAll(/const (\w+Exec): string \| null = process\.env\.(\w+)/g)) keys.set(m[1], m[2]);
-    const calls = [...source.matchAll(/runHook\((\w+), req\.body(?:, '(\w+)')?\)/g)];
+    const calls = [...source.matchAll(/runHook\((\w+), req\.body(?:, '(\w+)')?(, req\.exactPayload)?\)/g)];
     assert.ok(calls.length > 0, `${file} has no runHook calls`);
     for (const call of calls) {
       assert.strictEqual(call[2], keys.get(call[1]), `${file}: ${call[1]} must pass '${keys.get(call[1])}'`);
+      assert.ok(call[3], `${file}: ${call[1]} must pass req.exactPayload`);
     }
     assert.strictEqual(calls.length, keys.size, `${file}: every hook must be called once`);
   }

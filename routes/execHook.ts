@@ -106,9 +106,12 @@ function warnAboutArgPayload(): void {
  * Nothing here throws. If the payload file cannot be written, the hook is not run. The error is logged and
  * the function returns 1. The route then sends its usual JSON failure response instead of an error page with a
  * stack trace. If the file cannot be removed afterwards, a warning is logged and the hook's exit code is kept.
+ *
+ * exactPayload is the payload text as the sender signed it (a Gitea form webhook). When given, the hook gets
+ * that text unchanged, in the file and in $1, instead of a re-serialized copy of payload.
  */
-export function runHook(execPath: string, payload: unknown, event?: string): number {
-  const json = JSON.stringify(payload ?? null);
+export function runHook(execPath: string, payload: unknown, event?: string, exactPayload?: string): number {
+  const json = exactPayload ?? JSON.stringify(payload ?? null);
 
   let plan: LaunchPlan;
   try {
