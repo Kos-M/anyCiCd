@@ -22,6 +22,7 @@
 
 - Form-encoded webhooks (`application/x-www-form-urlencoded`, `payload=<json>`) now reach the hook as JSON instead of raw bytes. GitHub signs the form body and Gitea signs the JSON payload inside it. Both are accepted. A Gitea form payload reaches the hook exactly as it was signed, in `ANYCICD_PAYLOAD_FILE` (and `$1` on POSIX).
 - A signed Gitea webhook ran its hook twice, because Gitea sends the signature in two headers. It now runs once.
+- `sample.env` spelled the issue milestone hooks `issues_milistone` and `issues_demilistone`. The server reads `issues_milestone` and `issues_demilestone`, so those hooks never ran and the routes answered `500`. If you copied the old names into your `.env`, rename them.
 
 ## 2.1.0
 
