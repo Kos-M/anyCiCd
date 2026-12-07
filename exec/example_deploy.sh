@@ -29,11 +29,12 @@ function log(){
     -d "${CONTENT}"
 }
 
-DATA="$1" 
-REPO_NAME=$( echo "$DATA" | jq -r '.repository.name' )
-COMMIT_MSG=$( echo "$DATA" | jq -r '.head_commit.message' )
+DATA_FILE="$ANYCICD_PAYLOAD_FILE"
+REPO_NAME=$( jq -r '.repository.name' "$DATA_FILE" )
+COMMIT_MSG=$( jq -r '.head_commit.message' "$DATA_FILE" )
 
 
 # Enter your deploy logic here 
-# with known $REPO_NAME $COMMIT_MSG and all available info inside $DATA
+# with known $REPO_NAME $COMMIT_MSG and all available info inside $DATA_FILE
+# The payload holds text anyone can write (commit messages, issue titles). Never pass it to eval or sh -c.
 # in case jq is missing ( Ubuntu ) : apt install jq

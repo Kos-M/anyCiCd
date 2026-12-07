@@ -102,6 +102,12 @@
 
    **Batch hooks must not expand the payload.** The natural way to read the file in batch, `set /p P=<"%ANYCICD_PAYLOAD_FILE%"` and then `%P%`, lets the payload run commands. `cmd.exe` reads the `\"` that JSON uses as an ordinary quote. A value like `x" & calc & rem` breaks out of the quotes and runs `calc`. Call PowerShell or another program to parse the file instead.
 
+   **Startup checks.** The server checks every configured hook before it listens. Each hook must exist, be a file inside the `exec/` folder (or the folder named in `ANYCICD_EXEC_DIR`), have a type that can be started and be executable on POSIX. Links are followed. A link inside `exec/` that leads out of it is refused. If any hook fails, the server prints one line per problem and exits with code 1. Blank values are ignored.
+
+   **Environment.** A hook does not get the server's environment. It gets `PATH`, `HOME` and the other basic variables of the platform, the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` and `ALL_PROXY`) and the `LC_*` locale variables. The server adds `ANYCICD_PAYLOAD_FILE` and `ANYCICD_EVENT`. `SECRET` is never passed. Variables from `.env` are not passed either. To pass more, list their names in `ANYCICD_HOOK_ENV`, separated by commas or spaces, for example `ANYCICD_HOOK_ENV=DISCORD_WEBHOOK_URL,SSH_AUTH_SOCK`.
+
+   **Timeout.** A hook is killed when it runs longer than `ANYCICD_HOOK_TIMEOUT` seconds (default 300, `0` for no limit). The route then answers 500 with status code 124. Only the hook's own process is killed. A program it started in the background can keep running. The sender waits for the answer. GitHub gives up after about 10 seconds. A hook that has a long job to do should start it in the background and return.
+
 4. **Build the TypeScript files:**
 
    ```bash

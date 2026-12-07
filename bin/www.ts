@@ -5,6 +5,7 @@
  */
 import http from 'http';
 import app from '../app';
+import { validateHookConfig } from '../routes/hookConfig';
 import pack from '../package.json';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -66,6 +67,14 @@ function onListening(): void {
   const bind = typeof addr === 'string' ? `pipe ${addr}` : `port ${addr?.port}`;
   console.log(`   AnyCiCd v${pack.version}  `);
   console.log(`> Listening on ${bind}`);
+}
+
+// Refuse to start with a hook that cannot run. The problem then shows at boot and not as a 500 on the first webhook.
+const hookProblems = validateHookConfig();
+if (hookProblems.length > 0) {
+  console.error('AnyCiCd cannot start. Fix these hook settings:');
+  for (const problem of hookProblems) console.error(`  ${problem}`);
+  process.exit(1);
 }
 
 const port = normalizePort(process.env.PORT || '3000');

@@ -1,4 +1,4 @@
 #!/bin/bash
 
 
-echo "$1" #>> received
+cat "$ANYCICD_PAYLOAD_FILE" #>> received
