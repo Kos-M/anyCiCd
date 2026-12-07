@@ -4,7 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { MAX_ARG_PAYLOAD_BYTES, planLaunch, runHook } from '../routes/execHook';
+import { MAX_ARG_PAYLOAD_BYTES, buildHookEnv, hookTimeoutMs, planLaunch, runHook } from '../routes/execHook';
 
 const windowsOnly = { skip: process.platform === 'win32' ? false : 'Windows-only: starts a Windows hook type' };
 const posixOnly = { skip: process.platform === 'win32' ? 'POSIX-only: runs a shebang script' : false };
@@ -433,6 +433,133 @@ test('runHook keeps the hook exit code and warns when the temp folder cannot be 
     fs.rmSync(tempDir, { recursive: true, force: true });
     assert.strictEqual(code, 3);
     assert.ok(warned, 'a warning must be logged');
+  });
+});
+
+// ---- the hook environment and the timeout ----
+
+// Set environment variables for one test and put them back afterwards.
+function withEnv(vars: Record<string, string | undefined>, fn: () => void): void {
+  const before: Record<string, string | undefined> = {};
+  for (const [name, value] of Object.entries(vars)) {
+    before[name] = process.env[name];
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  try {
+    fn();
+  } finally {
+    for (const [name, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+
+function makeEnvRecorder(dir: string): string {
+  return process.platform === 'win32'
+    ? write(dir, 'env.cmd', '@echo off\r\nset > "%~dp0env.txt"\r\n')
+    : write(dir, 'env.sh', '#!/bin/sh\nenv > "$(dirname "$0")/env.txt"\n', 0o755);
+}
+
+// A hook that runs far longer than any test timeout. On POSIX it replaces itself with sleep. Killing
+// the hook leaves nothing behind that still holds the test's output open.
+function makeSlowHook(dir: string): string {
+  return process.platform === 'win32'
+    ? write(dir, 'slow.cmd', '@echo off\r\nping -n 8 127.0.0.1 > nul\r\n')
+    : write(dir, 'slow.sh', '#!/bin/sh\nexec sleep 30\n', 0o755);
+}
+
+test('buildHookEnv keeps the basics and the listed names and drops the rest', () => {
+  const env = buildHookEnv({
+    PATH: '/bin',
+    HOME: '/home/ci',
+    LC_ALL: 'C',
+    http_proxy: 'http://proxy',
+    SECRET: 'signing-key',
+    DATABASE_URL: 'postgres://user:pw@db',
+    NODE_OPTIONS: '--inspect',
+    KEEP_ME: 'yes',
+    ANYCICD_HOOK_ENV: 'keep_me, SECRET',
+  });
+  assert.deepStrictEqual(env, { PATH: '/bin', HOME: '/home/ci', LC_ALL: 'C', http_proxy: 'http://proxy', KEEP_ME: 'yes' });
+});
+
+test('buildHookEnv matches names whatever their case and leaves out PSModulePath', () => {
+  const env = buildHookEnv({
+    Path: 'C:\\x',
+    SystemRoot: 'C:\\Windows',
+    PSModulePath: 'C:\\Program Files\\PowerShell\\7\\Modules',
+    secret: 'k',
+  });
+  assert.deepStrictEqual(env, { Path: 'C:\\x', SystemRoot: 'C:\\Windows' });
+});
+
+test('a hook does not see SECRET or other server variables', (t) => {
+  withTempDir((dir) => {
+    const hook = makeEnvRecorder(dir);
+    withEnv(
+      { SECRET: 'top-secret-value', SERVER_ONLY_VAR: 'server-only-value', KEEP_ME: 'listed-value', ANYCICD_HOOK_ENV: 'KEEP_ME' },
+      () => {
+        t.mock.method(console, 'warn', () => {});
+        assert.strictEqual(runHook(hook, { a: 1 }, 'repo_push'), 0);
+        t.mock.restoreAll();
+      },
+    );
+    const text = fs.readFileSync(path.join(dir, 'env.txt'), 'utf8');
+    assert.ok(!text.includes('top-secret-value'), 'SECRET must not reach the hook');
+    assert.ok(!text.includes('server-only-value'), 'unlisted variables must not reach the hook');
+    assert.ok(/^KEEP_ME=listed-value\r?$/m.test(text), 'a listed variable must reach the hook');
+    assert.ok(/^ANYCICD_PAYLOAD_FILE=/m.test(text), 'the payload file variable must reach the hook');
+    assert.ok(/^path=/im.test(text), 'PATH must reach the hook');
+  });
+});
+
+test('hookTimeoutMs reads ANYCICD_HOOK_TIMEOUT in seconds', () => {
+  assert.strictEqual(hookTimeoutMs(undefined), 300_000);
+  assert.strictEqual(hookTimeoutMs(''), 300_000);
+  assert.strictEqual(hookTimeoutMs('45'), 45_000);
+  assert.strictEqual(hookTimeoutMs(' 7 '), 7_000);
+  assert.strictEqual(hookTimeoutMs('0'), 0);
+  assert.strictEqual(hookTimeoutMs('abc'), 300_000);
+  assert.strictEqual(hookTimeoutMs('-5'), 300_000);
+  assert.strictEqual(hookTimeoutMs('1.5'), 300_000);
+  assert.strictEqual(hookTimeoutMs('99999999999'), 2_147_483_000);
+});
+
+test('a hook that runs too long is killed and runHook returns 124', (t) => {
+  withTempDir((dir) => {
+    const hook = makeSlowHook(dir);
+    const errors = t.mock.method(console, 'error', () => {});
+    let code = -1;
+    const started = Date.now();
+    withEnv({ ANYCICD_HOOK_TIMEOUT: '1' }, () => {
+      code = runHook(hook, { a: 1 }, 'repo_push');
+    });
+    const elapsed = Date.now() - started;
+    const message = String(errors.mock.calls[0]?.arguments[0]);
+    t.mock.restoreAll();
+    assert.strictEqual(code, 124);
+    assert.ok(elapsed < 5000, `the hook must be stopped near the limit, took ${elapsed} ms`);
+    assert.ok(message.includes('killed after 1 seconds'), message);
+  });
+});
+
+test('a hook that finishes inside the limit keeps its own exit code', () => {
+  withTempDir((dir) => {
+    const hook = exitHook(dir, 3);
+    withEnv({ ANYCICD_HOOK_TIMEOUT: '30' }, () => {
+      assert.strictEqual(runHook(hook, { a: 1 }, 'repo_push'), 3);
+    });
+  });
+});
+
+test('ANYCICD_HOOK_TIMEOUT=0 turns the limit off', () => {
+  withTempDir((dir) => {
+    const hook = exitHook(dir, 0);
+    withEnv({ ANYCICD_HOOK_TIMEOUT: '0' }, () => {
+      assert.strictEqual(runHook(hook, { a: 1 }, 'repo_push'), 0);
+    });
   });
 });
 

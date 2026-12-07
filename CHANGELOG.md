@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Changed: hook startup, environment and timeout (#6)
+
+- **The server checks its hooks at startup.** Every configured hook must exist, be a file, have a type that can be started and be executable on POSIX. Before, a bad hook showed up as a 500 on the first webhook. Now the server prints the problems and exits with code 1.
+- **Hooks must be inside `exec/`.** The check follows links. A link that leads out of the folder is refused. This is new. A hook kept elsewhere stops the server from starting. Set `ANYCICD_EXEC_DIR` to use another folder.
+- **Hooks no longer get the server's environment.** They get `PATH`, `HOME`, the proxy variables, the `LC_*` locale variables and the other basics of the platform, plus `ANYCICD_PAYLOAD_FILE` and `ANYCICD_EVENT`. `SECRET` is never passed. A hook that read another variable (for example one set in `.env`) must have it listed in the new `ANYCICD_HOOK_ENV`.
+- **A hook is killed after 300 seconds.** Set `ANYCICD_HOOK_TIMEOUT` (in seconds) to change this. `0` turns the limit off. A hook that runs out of time makes the route answer 500 with status code 124. Only the hook's own process is killed.
+- `exec/on_repo_push.sh` and `exec/example_deploy.sh` read the payload from `ANYCICD_PAYLOAD_FILE` and no longer use `$1`.
+
 ### Changed: hook payload delivery (#6)
 
 - The payload is now written to a temporary file (mode 0600, in a private folder, deleted when the hook exits). Its path is in `ANYCICD_PAYLOAD_FILE`. The event name, such as `repo_push`, is in `ANYCICD_EVENT`. Use the file for large payloads. It also removes the argument size limit that broke the launch for big issue bodies.
